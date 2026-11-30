@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitty — Protótipo Interativo</title>
+  <style>
+    :root {
+      --bg-outer: #f3e8ee;
+      --bg-app: #fff8fb;
+      --card-bg: #ffffff;
+      --primary: #d81b60;
+      --primary-hover: #b81450;
+      --primary-soft: #fce4ec;
+      --text-main: #231920;
+      --text-muted: #6e5a65;
+      --border-soft: #f2d5e2;
+      --green-bg: #e8f5e9;
+      --green-text: #1b5e20;
+      --yellow-bg: #fff8e1;
+      --yellow-text: #8d6e00;
+      --red-bg: #ffebee;
+      --red-text: #b71c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #f8dce8 0%, #ede3f2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* Moldura do Celular */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      height: 812px;
+      background-color: var(--bg-app);
+      border-radius: 40px;
+      box-shadow: 0 24px 60px rgba(74, 20, 44, 0.22), 0 0 0 10px #ffffff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Barra de Status */
+    .status-bar {
+      height: 36px;
+      padding: 10px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-app);
+      flex-shrink: 0;
+    }
+
+    /* Header Interno */
+    .app-header {
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(255, 248, 251, 0.92);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--primary);
+      letter-spacing: 0.5px;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-main);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .icon-btn:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Área de Conteúdo Rolável */
+    .screen {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      flex-direction: column;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mascote SVG */
+    .mascot-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: 12px 0 18px;
+    }
+
+    /* Botões */
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(216, 27, 96, 0.25);
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 13px;
+      border: 1.5px solid var(--primary);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* Cards e Badges */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(216, 27, 96, 0.05);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .badge.verde { background: var(--green-bg); color: var(--green-text); }
+    .badge.amarelo { background: var(--yellow-bg); color: var(--yellow-text); }
+    .badge.vermelho { background: var(--red-bg); color: var(--red-text); }
+
+    /* Cenários de Demonstração */
+    .scenario-chip {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .scenario-chip:hover, .scenario-chip.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .scenario-chip strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .scenario-chip span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text-main);
+      resize: none;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .privacy-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff0f6;
+      border: 1px dashed #f48fb1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Loader de Anonimização */
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: #fff;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .step-item.done {
+      border-color: #81c784;
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Respostas Prontas */
+    .reply-card {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .reply-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .reply-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .copy-btn {
+      background: var(--primary-soft);
+      border: none;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Emergência (Sempre Gratuita) */
+    .emergency-box {
+      background: var(--red-bg);
+      border: 1.5px solid #ef9a9a;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .emergency-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .emergency-btn {
+      background: #c62828;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      height: 64px;
+      background: #ffffff;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #231920;
+      color: #fff;
+      font-size: 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-frame">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>5G • 100%</span>
+    </div>
+
+    <!-- Header -->
+    <div class="app-header" id="mainHeader" style="display: none;">
+      <button class="icon-btn" onclick="goBack()">←</button>
+      <span class="header-title">KITTY</span>
+      <span style="font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 4px 10px; border-radius: 999px;" id="creditsBadge">1ª grátis</span>
+    </div>
+
+    <!-- TELA 1: ONBOARDING / BOAS-VINDAS -->
+    <div class="screen active" id="screen-welcome" style="justify-content: space-between; text-align: center; padding-top: 32px;">
+      <div>
+        <div style="width: 100%; height: 5px; background: var(--primary-soft); border-radius: 99px; margin-bottom: 28px; overflow: hidden;">
+          <div style="width: 35%; height: 100%; background: var(--primary); border-radius: 99px;"></div>
+        </div>
+
+        <div class="mascot-box">
+          <!-- Ilustração SVG da Mascote Kitty -->
+          <svg width="145" height="145" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="80" cy="84" r="64" fill="#FCE4EC"/>
+            <!-- Cauda + Bandeirinha -->
+            <path d="M116 116C136 114 142 96 135 80" stroke="#F48FB1" stroke-width="9" stroke-linecap="round"/>
+            <line x1="135" y1="80" x2="135" y2="54" stroke="#AD1457" stroke-width="3" stroke-linecap="round"/>
+            <path d="M135 54L153 61L135 68V54Z" fill="#E53935"/>
+            <!-- Corpo -->
+            <ellipse cx="80" cy="112" rx="34" ry="26" fill="#F8BBD0"/>
+            <!-- Cabeça -->
+            <circle cx="80" cy="70" r="34" fill="#F8BBD0"/>
+            <!-- Orelhas -->
+            <path d="M51 52L46 25L70 42Z" fill="#F8BBD0"/>
+            <path d="M53 48L50 31L65 42Z" fill="#F48FB1"/>
+            <path d="M109 52L114 25L90 42Z" fill="#F8BBD0"/>
+            <path d="M107 48L110 31L95 42Z" fill="#F48FB1"/>
+            <!-- Olhos acolhedores -->
+            <path d="M64 68C66 64 71 64 73 68" stroke="#4A142C" stroke-width="3" stroke-linecap="round"/>
+            <path d="M87 68C89 64 94 64 96 68" stroke="#4A142C" stroke-width="3" stroke-linecap="round"/>
+            <!-- Nariz e boca -->
+            <polygon points="80,74 76,78 84,78" fill="#D81B60"/>
+            <path d="M74 82C77 85 80 83 80 80C80 83 83 85 86 82" stroke="#4A142C" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Coleira coração -->
+            <rect x="61" y="96" width="38" height="6" rx="3" fill="#D81B60"/>
+            <circle cx="80" cy="103" r="5" fill="#E53935"/>
+          </svg>
+        </div>
+
+        <h1 style="font-size: 26px; color: var(--primary); font-weight: 800; margin-bottom: 12px;">Oi! Eu sou a Kitty</h1>
+        <p style="font-size: 14.5px; color: var(--text-muted); line-height: 1.55; padding: 0 10px;">
+          Uma amiga que ajuda você a reconhecer <strong>red flags</strong> e sinais de violência psicológica em conversas — de forma privada e sem julgamento.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 12px;">
+        <div class="privacy-pill" style="text-align: left;">
+          <span>🔒</span>
+          <span>Nomes são anonimizados antes da análise e seus prints são apagados logo depois.</span>
+        </div>
+        <button class="btn-primary" onclick="navigate('screen-analyze')">Analisar minha conversa</button>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px;">Sua primeira análise é 100% gratuita</p>
+      </div>
+    </div>
+
+    <!-- TELA 2: ENVIAR CONVERSA / PRINTS -->
+    <div class="screen" id="screen-analyze">
+      <h2 style="font-size: 20px; color: var(--text-main); margin-bottom: 4px;">Analisar conversa</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Escolha um exemplo pronto do protótipo ou cole o trecho de uma conversa:
+      </p>
+
+      <div style="margin-bottom: 12px;">
+        <button class="scenario-chip selected" onclick="selectScenario('amarelo', this)">
+          <strong>🟡 Exemplo 1: Ciúme e controle (Alerta Amarelo)</strong>
+          <span>"Você está exagerando... Se sair com suas amigas, nem me procura depois."</span>
+        </button>
+
+        <button class="scenario-chip" onclick="selectScenario('vermelho', this)">
+          <strong>🔴 Exemplo 2: Ameaça e humilhação (Alerta Vermelho)</strong>
+          <span>"Você é inútil sem mim. Se tentar terminar, vai se arrepender."</span>
+        </button>
+
+        <button class="scenario-chip" onclick="selectScenario('verde', this)">
+          <strong>🟢 Exemplo 3: Diálogo com respeito (Sinal Verde)</strong>
+          <span>"Fiquei chateado ontem, mas quero te ouvir pra gente resolver juntos."</span>
+        </button>
+      </div>
+
+      <label style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; display: block;">
+        Trecho extraído do print (até 5 imagens):
+      </label>
+      <textarea id="chatInput">Ele: "Você que começa essas discussões, eu só reajo. Tá exagerando, foi só uma brincadeira. E se você for sair com suas amigas hoje, nem me procura depois."</textarea>
+
+      <div class="privacy-pill">
+        <span>🛡️</span>
+        <span><strong>Privacidade ativa:</strong> Nomes reais viram iniciais (ex: "P.") antes de ir para a IA.</span>
+      </div>
+
+      <button class="btn-primary" onclick="startAnalysis()">Analisar agora</button>
+    </div>
+
+    <!-- TELA 3: PROCESSAMENTO E ANONIMIZAÇÃO -->
+    <div class="screen" id="screen-loading" style="justify-content: center;">
+      <div style="text-align: center; margin-bottom: 24px;">
+        <div style="font-size: 40px; margin-bottom: 8px;">🐾</div>
+        <h2 style="font-size: 19px; color: var(--primary);">A Kitty está lendo com cuidado...</h2>
+        <p style="font-size: 13px; color: var(--text-muted);">Seguindo o guia validado por psicóloga</p>
+      </div>
+
+      <div class="step-item" id="step1">⏳ 1. Anonimizando nomes e dados pessoais...</div>
+      <div class="step-item" id="step2">⏳ 2. Identificando padrões de comunicação...</div>
+      <div class="step-item" id="step3">⏳ 3. Preparando orientações e apagando prints...</div>
+    </div>
+
+    <!-- TELA 4: RESULTADO DA ANÁLISE -->
+    <div class="screen" id="screen-result">
+      <div id="resultBadge" class="badge amarelo">🟡 Alerta Amarelo</div>
+      <h2 id="resultTitle" style="font-size: 20px; color: var(--text-main); margin-bottom: 6px;">
+        Encontrei 3 padrões que merecem sua atenção
+      </h2>
+      <p id="resultSubtitle" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Parecem pequenos sozinhos, mas juntos desautorizam o que você sente.
+      </p>
+
+      <!-- Box de Emergência (aparece no Alerta Vermelho - sempre gratuito) -->
+      <div class="emergency-box" id="emergencyBox" style="display: none;">
+        <strong style="color: #b71c1c; font-size: 13.5px; display: block; margin-bottom: 4px;">
+          ⚠️ Atenção: Sinais graves detectados
+        </strong>
+        <p style="font-size: 12px; color: #7f0000; line-height: 1.4;">
+          Você não precisa passar por isso sozinha. Informações de segurança são sempre gratuitas na Kitty:
+        </p>
+        <div class="emergency-actions">
+          <button class="emergency-btn" onclick="showToast('Discando Ligue 180 (Central da Mulher)...')">📞 Ligue 180</button>
+          <button class="emergency-btn" onclick="showToast('Discando CVV 188 (Apoio Emocional)...')">💬 CVV 188</button>
+        </div>
+      </div>
+
+      <!-- Cards dos padrões encontrados -->
+      <div id="patternsContainer"></div>
+
+      <button class="btn-primary" onclick="navigate('screen-replies')">Ver sugestões de resposta</button>
+      <button class="btn-secondary" onclick="navigate('screen-share')">Gerar card seguro para compartilhar</button>
+    </div>
+
+    <!-- TELA 5: POSSÍVEIS RESPOSTAS -->
+    <div class="screen" id="screen-replies">
+      <h2 style="font-size: 20px; color: var(--text-main); margin-bottom: 4px;">Possíveis respostas</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        São pontos de partida — adapte do seu jeito. Responder (ou não) é sempre escolha sua.
+      </p>
+
+      <div id="repliesContainer"></div>
+
+      <button class="btn-primary" onclick="navigate('screen-paywall')">Desbloquear análises ilimitadas</button>
+      <button class="btn-secondary" onclick="navigate('screen-analyze')">Fazer nova análise</button>
+    </div>
+
+    <!-- TELA 6: CARD COMPARTILHÁVEL (CRESCIMENTO ORGÂNICO) -->
+    <div class="screen" id="screen-share">
+      <h2 style="font-size: 19px; color: var(--text-main); margin-bottom: 6px;">Card pronto para compartilhar</h2>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">
+        Resumo visual sem expor nomes ou prints da sua conversa:
+      </p>
+
+      <div class="card" style="background: linear-gradient(160deg, #fff0f6 0%, #ffffff 100%); border: 2px solid var(--primary); text-align: center; padding: 24px 18px;">
+        <span style="font-size: 12px; font-weight: 800; color: var(--primary); letter-spacing: 1px;">KITTY • RADAR DE RED FLAGS</span>
+        <div style="font-size: 36px; margin: 12px 0;" id="shareIcon">🟡</div>
+        <h3 style="font-size: 18px; color: var(--text-main); margin-bottom: 8px;" id="shareHeading">Alerta Amarelo Detectado</h3>
+        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;" id="shareSummary">
+          Padrões identificados: Inversão de culpa, Minimização e Chantagem emocional.
+        </p>
+        <div style="font-size: 11px; color: var(--primary); font-weight: 700; background: var(--primary-soft); padding: 6px 12px; border-radius: 999px; display: inline-block;">
+          Baixe a Kitty • Uma amiga que reconhece red flags
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="showToast('Card copiado para compartilhar no Instagram/WhatsApp!')">Compartilhar card</button>
+      <button class="btn-secondary" onclick="navigate('screen-result')">Voltar ao resultado</button>
+    </div>
+
+    <!-- TELA 7: PAYWALL / PLANOS -->
+    <div class="screen" id="screen-paywall">
+      <div style="text-align: center; margin-bottom: 14px;">
+        <span style="font-size: 28px;">🐾</span>
+        <h2 style="font-size: 20px; color: var(--primary);">A Kitty quer te ajudar</h2>
+        <p style="font-size: 12.5px; color: var(--text-muted);">
+          Sua 1ª análise foi gratuita. Escolha como continuar:
+        </p>
+      </div>
+
+      <div class="card" style="border: 2px solid var(--primary); background: #fff5f8;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <span style="font-size: 10px; font-weight: 800; background: var(--primary); color: #fff; padding: 3px 8px; border-radius: 99px;">MAIS ESCOLHIDO</span>
+            <h3 style="font-size: 16px; margin-top: 6px;">Assinatura Mensal</h3>
+            <p style="font-size: 12px; color: var(--text-muted);">Análises ilimitadas + alerta de padrões repetidos</p>
+          </div>
+          <div style="text-align: right;">
+            <strong style="font-size: 18px; color: var(--primary);">R$ 24,90</strong>
+            <span style="display: block; font-size: 11px; color: var(--text-muted);">/mês</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="font-size: 15px;">Assinatura Anual (50% OFF)</h3>
+            <p style="font-size: 12px; color: var(--text-muted);">Equivale a R$ 12,49/mês</p>
+          </div>
+          <strong style="font-size: 16px; color: var(--text-main);">R$ 149,90</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="font-size: 15px;">Pacotes Avulsos (sem expirar)</h3>
+            <p style="font-size: 12px; color: var(--text-muted);">1 imagem (R$ 4,90) • 5 imagens (R$ 16,90)</p>
+          </div>
+          <strong style="font-size: 14px; color: var(--primary);">A partir de R$ 4,90</strong>
+        </div>
+      </div>
+
+      <p style="font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 12px;">
+        🛡️ Botões de emergência (Ligue 180 e CVV 188) continuam gratuitos mesmo sem assinatura.
+      </p>
+
+      <button class="btn-primary" onclick="unlockDemo()">Simular assinatura (Demo)</button>
+    </div>
+
+    <!-- TELA 8: HISTÓRICO PROTEGIDO -->
+    <div class="screen" id="screen-history">
+      <h2 style="font-size: 20px; color: var(--text-main); margin-bottom: 4px;">Histórico protegido</h2>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">
+        Salvo apenas localmente no seu celular com bloqueio por biometria.
+      </p>
+
+      <div class="card">
+        <span class="badge amarelo" style="font-size: 11px;">🟡 Alerta Amarelo • Hoje</span>
+        <h4 style="font-size: 14px; margin-bottom: 4px;">Conversa com P. (anonimizado)</h4>
+        <p style="font-size: 12px; color: var(--text-muted);">3 padrões: Inversão de culpa, Minimização, Chantagem emocional.</p>
+      </div>
+
+      <div class="card">
+        <span class="badge verde" style="font-size: 11px;">🟢 Sinal Verde • Ontem</span>
+        <h4 style="font-size: 14px; margin-bottom: 4px;">Conversa com P. (anonimizado)</h4>
+        <p style="font-size: 12px; color: var(--text-muted);">Comunicação aberta e validação mútua de sentimentos.</p>
+      </div>
+
+      <button class="btn-secondary" onclick="showToast('Histórico apagado com segurança!')">🗑️ Apagar todo o histórico agora</button>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav" id="bottomNav" style="display: none;">
+      <button class="nav-item active" onclick="navigate('screen-analyze')">
+        <span style="font-size: 18px;">💬</span>
+        <span>Analisar</span>
+      </button>
+      <button class="nav-item" onclick="navigate('screen-history')">
+        <span style="font-size: 18px;">🔐</span>
+        <span>Histórico</span>
+      </button>
+      <button class="nav-item" onclick="navigate('screen-paywall')">
+        <span style="font-size: 18px;">✨</span>
+        <span>Planos</span>
+      </button>
+    </div>
+
+    <!-- Toast Feedback -->
+    <div class="toast" id="toast">Copiado!</div>
+  </div>
+
+  <script>
+    let currentScenario = 'amarelo';
+    let historyStack = ['screen-welcome'];
+
+    const scenariosData = {
+      amarelo: {
+        text: 'Ele: "Você que começa essas discussões, eu só reajo. Tá exagerando, foi só uma brincadeira. E se você for sair com suas amigas hoje, nem me procura depois."',
+        badgeClass: 'amarelo',
+        badgeText: '🟡 Alerta Amarelo',
+        title: 'Encontrei 3 padrões que merecem sua atenção',
+        subtitle: 'Parecem pequenos sozinhos, mas juntos viram um jeito de te desautorizar.',
+        emergency: false,
+        shareIcon: '🟡',
+        shareHeading: 'Alerta Amarelo Detectado',
+        shareSummary: 'Padrões identificados: Inversão de culpa, Minimização e Chantagem emocional.',
+        patterns: [
+          {
+            name: 'Inversão de culpa',
+            quote: '"Você que começa essas discussões, eu só reajo"',
+            desc: 'A responsabilidade pelo conflito é jogada em você, como se a reação dele fosse inevitável.'
+          },
+          {
+            name: 'Minimização',
+            quote: '"Tá exagerando, foi só uma brincadeira"',
+            desc: 'Seu sentimento é tratado como exagero. Com o tempo, isso faz você duvidar se pode ficar chateada.'
+          },
+          {
+            name: 'Chantagem emocional',
+            quote: '"Se você for sair com suas amigas, nem me procura depois"',
+            desc: 'Usa punição afetiva e ameaça de afastamento para controlar sua liberdade.'
+          }
+        ],
+        replies: [
+          {
+            tag: 'Colocar um limite',
+            text: 'Eu não tô exagerando. Quando eu falo que algo me machucou, preciso que você escute em vez de virar o jogo.'
+          },
+          {
+            tag: 'Pedir clareza',
+            text: 'Fiquei confusa com essa conversa. Você pode me explicar por que sair com minhas amigas virou um problema?'
+          },
+          {
+            tag: 'Encerrar por agora',
+            text: 'Não vou continuar essa conversa assim. A gente fala quando der pra conversar com respeito.'
+          }
+        ]
+      },
+      vermelho: {
+        text: 'Ele: "Você é inútil, ninguém mais vai te querer. Se você tentar terminar comigo, vai se arrepender do que eu sou capaz de fazer."',
+        badgeClass: 'vermelho',
+        badgeText: '🔴 Alerta Vermelho',
+        title: 'Identifiquei sinais graves de violência psicológica',
+        subtitle: 'Humilhação e ameaça configuram abuso emocional (Art. 147-B do Código Penal).',
+        emergency: true,
+        shareIcon: '🔴',
+        shareHeading: 'Alerta Vermelho Detectado',
+        shareSummary: 'Sinais de humilhação e intimidação identificados. Busque apoio seguro.',
+        patterns: [
+          {
+            name: 'Humilhação e desvalorização',
+            quote: '"Você é inútil, ninguém mais vai te querer"',
+            desc: 'Ataque direto à sua autoestima para fazer você acreditar que depende da relação.'
+          },
+          {
+            name: 'Ameaça e intimidação',
+            quote: '"Vai se arrepender do que eu sou capaz de fazer"',
+            desc: 'Gera medo para impedir sua decisão. Sua segurança física e emocional vem em primeiro lugar.'
+          }
+        ],
+        replies: [
+          {
+            tag: 'Priorize sua segurança',
+            text: 'Em situações de ameaça, você não precisa responder nem confrontar. Converse com alguém de confiança ou ligue 180.'
+          },
+          {
+            tag: 'Encerramento breve',
+            text: 'Não vou aceitar ameaças. Vou me afastar agora.'
+          }
+        ]
+      },
+      verde: {
+        text: 'Ele: "Fiquei chateado com o que aconteceu ontem, mas quero entender o seu lado pra gente resolver isso juntos com calma."',
+        badgeClass: 'verde',
+        badgeText: '🟢 Sinal Verde',
+        title: 'Conversa com sinais saudáveis',
+        subtitle: 'Há espaço para diálogo, escuta e responsabilidade emocional.',
+        emergency: false,
+        shareIcon: '🟢',
+        shareHeading: 'Sinal Verde na Conversa',
+        shareSummary: 'Comunicação respeitosa, sem inversão de culpa ou controle.',
+        patterns: [
+          {
+            name: 'Comunicação não violenta',
+            quote: '"Quero entender o seu lado pra gente resolver juntos"',
+            desc: 'Expressa o sentimento sem atacar, culpar ou punir você pelo ocorrido.'
+          }
+        ],
+        replies: [
+          {
+            tag: 'Manter o diálogo aberto',
+            text: 'Obrigada por falar com calma. Também quero te ouvir e explicar como me senti ontem.'
+          }
+        ]
+      }
+    };
+
+    function selectScenario(key, btn) {
+      currentScenario = key;
+      document.querySelectorAll('.scenario-chip').forEach(el => el.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('chatInput').value = scenariosData[key].text;
+    }
+
+    function navigate(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+
+      const showChrome = screenId !== 'screen-welcome' && screenId !== 'screen-loading';
+      document.getElementById('mainHeader').style.display = showChrome ? 'flex' : 'none';
+      document.getElementById('bottomNav').style.display = showChrome ? 'flex' : 'none';
+
+      if (historyStack[historyStack.length - 1] !== screenId) {
+        historyStack.push(screenId);
+      }
+    }
+
+    function goBack() {
+      if (historyStack.length > 1) {
+        historyStack.pop();
+        const prev = historyStack[historyStack.length - 1];
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(prev).classList.add('active');
+        const showChrome = prev !== 'screen-welcome' && prev !== 'screen-loading';
+        document.getElementById('mainHeader').style.display = showChrome ? 'flex' : 'none';
+        document.getElementById('bottomNav').style.display = showChrome ? 'flex' : 'none';
+      }
+    }
+
+    function startAnalysis() {
+      navigate('screen-loading');
+      ['step1', 'step2', 'step3'].forEach((id, idx) => {
+        const el = document.getElementById(id);
+        el.classList.remove('done');
+        el.innerHTML = el.innerHTML.replace('✅', '⏳');
+      });
+
+      setTimeout(() => {
+        const s1 = document.getElementById('step1');
+        s1.classList.add('done');
+        s1.innerHTML = '✅ 1. Nomes anonimizados (P. & A.)';
+      }, 450);
+
+      setTimeout(() => {
+        const s2 = document.getElementById('step2');
+        s2.classList.add('done');
+        s2.innerHTML = '✅ 2. Padrões comparados com guia clínico';
+      }, 950);
+
+      setTimeout(() => {
+        const s3 = document.getElementById('step3');
+        s3.classList.add('done');
+        s3.innerHTML = '✅ 3. Prints apagados do servidor';
+      }, 1400);
+
+      setTimeout(() => {
+        renderResult();
+        navigate('screen-result');
+      }, 1850);
+    }
+
+    function renderResult() {
+      const data = scenariosData[currentScenario];
+      const badge = document.getElementById('resultBadge');
+      badge.className = 'badge ' + data.badgeClass;
+      badge.textContent = data.badgeText;
+
+      document.getElementById('resultTitle').textContent = data.title;
+      document.getElementById('resultSubtitle').textContent = data.subtitle;
+      document.getElementById('emergencyBox').style.display = data.emergency ? 'block' : 'none';
+
+      // Share card sync
+      document.getElementById('shareIcon').textContent = data.shareIcon;
+      document.getElementById('shareHeading').textContent = data.shareHeading;
+      document.getElementById('shareSummary').textContent = data.shareSummary;
+
+      const patternsHTML = data.patterns.map(p => `
+        <div class="card">
+          <strong style="font-size: 14px; color: var(--primary); display: block; margin-bottom: 6px;">${p.name}</strong>
+          <div style="background: #fff5f8; border-left: 3px solid var(--primary); padding: 8px 10px; font-size: 12.5px; font-style: italic; color: var(--text-main); margin-bottom: 8px; border-radius: 0 8px 8px 0;">
+            ${p.quote}
+          </div>
+          <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.45;">${p.desc}</p>
+        </div>
+      `).join('');
+      document.getElementById('patternsContainer').innerHTML = patternsHTML;
+
+      const repliesHTML = data.replies.map(r => `
+        <div class="reply-card">
+          <div class="reply-header">
+            <span class="reply-tag">${r.tag}</span>
+            <button class="copy-btn" onclick="copyText('${r.text.replace(/'/g, "\\'")}')">Copiar</button>
+          </div>
+          <p style="font-size: 13px; color: var(--text-main); line-height: 1.45;">"${r.text}"</p>
+        </div>
+      `).join('');
+      document.getElementById('repliesContainer').innerHTML = repliesHTML;
+    }
+
+    function copyText(txt) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt);
+      }
+      showToast('Resposta copiada!');
+    }
+
+    function unlockDemo() {
+      document.getElementById('creditsBadge').textContent = 'Plano Ativo ✨';
+      showToast('Assinatura simulada com sucesso!');
+      navigate('screen-analyze');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+</html>
